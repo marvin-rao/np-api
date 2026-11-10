@@ -4,7 +4,7 @@ import type { MyHours } from "./timetracking";
 import { useProjectGetBase, useProjectRequest } from "./projects";
 
 /**
- * Employee Portal: one personal home screen for every workspace member. The
+ * Staff Portal: one personal home screen for every workspace member. The
  * home screen is one call; each tile is read from the app that owns it (its
  * "mine" query), always for the signed-in member, and fails on its own.
  * Backend: /api/portal (backend/functions/src/portal).

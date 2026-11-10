@@ -21,6 +21,7 @@ import callsIcon from "./app-icons/calls.png?url";
 import shiftsIcon from "./app-icons/shifts.png?url";
 import leaveIcon from "./app-icons/leave.png?url";
 import timeTrackingIcon from "./app-icons/timetracking.png?url";
+import booksIcon from "./app-icons/books.png?url";
 import payslipsIcon from "./app-icons/payslips.png?url";
 import chatIcon from "./app-icons/chat.png?url";
 import meIcon from "./app-icons/me.png?url";
@@ -50,6 +51,8 @@ export interface NewpaperAppDef {
     iconUrl?: string;
     /** Fallback initial used if the icon is missing or fails to load. */
     fallbackGlyph?: string;
+    /** Left out of the launcher for now (the app still works at its address). */
+    hidden?: boolean;
 }
 
 /**
@@ -205,7 +208,9 @@ export const NEWPAPER_APPS: NewpaperAppDef[] = [
     {
         id: "me",
         group: "hr",
-        label: "Employee Portal",
+        // Hidden from the launcher for now.
+        hidden: true,
+        label: "Staff Portal",
         description: "Your shifts, leave, payslips and to-dos in one place",
         iconUrl: meIcon,
         fallbackGlyph: "E",
@@ -248,6 +253,18 @@ export const NEWPAPER_APPS: NewpaperAppDef[] = [
             pid
                 ? `https://newpaper.app/project/${pid}/time-tracking/calendar`
                 : "https://newpaper.app/",
+    },
+    {
+        id: "books",
+        group: "hr",
+        label: "Books",
+        description: "Invoices that send themselves, statements and payroll",
+        iconUrl: booksIcon,
+        fallbackGlyph: "B",
+        buildUrl: (pid) =>
+            pid
+                ? `https://books.newpaper.app/workspace/${pid}/#/invoices`
+                : "https://books.newpaper.app/",
     },
     {
         id: "payslips",

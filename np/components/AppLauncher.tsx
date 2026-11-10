@@ -124,8 +124,9 @@ export const AppLauncher: React.FC<AppLauncherProps> = ({
     }, [open]);
 
     const palette = useMemo(() => makePalette(dark), [dark]);
-    const mainApps = apps.filter((a) => a.group !== "hr");
-    const hrApps = apps.filter((a) => a.group === "hr");
+    const shown = apps.filter((a) => !a.hidden);
+    const mainApps = shown.filter((a) => a.group !== "hr");
+    const hrApps = shown.filter((a) => a.group === "hr");
 
     const renderTile = (app: NewpaperAppDef, hoverBg: string) => (
         <a
