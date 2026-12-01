@@ -18,6 +18,17 @@ type UsePostProps = {
 
 export type RequestDeps = Array<string | undefined>;
 
+/**
+ * Whether the backend refused the request because nobody is signed in or the
+ * sign-in has ended (backend helpers/authorizer.ts answers 403 with plain text
+ * starting "Unauthorized"). Reads a copy, so the response can still be read.
+ */
+export const isSessionEnded = async (response: Response) =>
+  response.status === 403 && (await response.clone().text().catch(() => "")).startsWith("Unauthorized");
+
+/** What a request's error says when the sign-in has ended. */
+export const SESSION_ENDED_MESSAGE = "You've been signed out. Sign in again to carry on.";
+
 type RequestProps<ObjectType, SuccessResult> = {
   body: ObjectType;
   method: RequestMethod;
@@ -26,6 +37,8 @@ type RequestProps<ObjectType, SuccessResult> = {
   onLoadingChange: (loading: boolean) => void;
   url: string;
   enabled?: boolean;
+  /** Called when the sign-in has ended, so the app can ask the person to sign in again. */
+  onSessionExpired?: () => void;
 };
 
 export const apiRequest = async <ObjectType, SuccessResult>(
@@ -50,7 +63,19 @@ export const apiRequest = async <ObjectType, SuccessResult>(
     const response = await appFetch({ method, url, body });
 
     if (!response.ok) {
-      const result = await response.json();
+      if (await isSessionEnded(response)) {
+        props.onSessionExpired?.();
+        onError(new Error(SESSION_ENDED_MESSAGE));
+        return;
+      }
+      // Errors are JSON ({ message, data }); anything else is passed on as its text.
+      const text = await response.text();
+      let result: Error;
+      try {
+        result = JSON.parse(text);
+      } catch {
+        result = new Error(text || `Error: ${response.status}`);
+      }
       console.log("error:result?.data", result);
       onError(result);
       return;
@@ -76,7 +101,7 @@ export const useRequest = <ObjectType, SuccessResult>(
   }
 ) => {
   const { path, method, options = {}, enabled = true } = props;
-  const { apiBaseUrl } = useAuthData();
+  const { apiBaseUrl, onSessionExpired } = useAuthData();
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -105,6 +130,7 @@ export const useRequest = <ObjectType, SuccessResult>(
         setLoading(false);
       },
       onLoadingChange: setLoading,
+      onSessionExpired,
       method,
       enabled,
     });
@@ -146,13 +172,9 @@ export const useGet = <T,>(props: UseFetchWithTokenProps) => {
       body: options.body,
     });
 
-    if (
-      response.status === 403 &&
-      (await response?.text
-        ?.toString()
-        .includes("Unauthorized : Provide bearer or cookie"))
-    ) {
+    if (await isSessionEnded(response)) {
       onSessionExpired();
+      throw new Error(SESSION_ENDED_MESSAGE);
     }
 
     if (!response.ok) {
